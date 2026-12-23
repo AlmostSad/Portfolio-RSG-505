@@ -5,64 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Margalla Hills Fire Watch</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-*{box-sizing:border-box} html{scroll-behavior:smooth}
-body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#eef5ee;color:#17301f}
-header{background:linear-gradient(120deg,#0f3d2e,#2f7d4a 45%,#e4572e 85%,#f6ae2d);color:#fff;padding:34px 18px;text-align:center}
-h1{margin:0;font-size:32px} h2{margin-top:0;color:#1f6b45;font-size:19px}
-.layout{display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:14px;padding:14px;align-items:start}
-nav,.about{position:sticky;top:10px;border-radius:12px;padding:16px}
-nav{background:#0f3d2e;color:#fff}
-nav a,nav button{display:block;width:100%;margin:6px 0;padding:10px;border:0;border-radius:8px;background:#1c5a43;color:#fff;text-align:left;text-decoration:none;font-size:14px;cursor:pointer}
-nav a:hover,nav button:hover{background:#e4572e}
-.about{background:#fff;border-top:8px solid #e4572e;max-height:calc(100vh - 20px);overflow:auto;line-height:1.5}
-section{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 3px 10px #0001;scroll-margin-top:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
-.cards div{color:#fff;border-radius:12px;padding:14px;font-size:13px} .cards b{display:block;font-size:28px}
-#map{height:440px;border-radius:10px} select,#keep{padding:8px;margin:0 0 8px}
-body.dark{background:#0d1a13;color:#e5efe7} .dark section,.dark .about{background:#17291e} .dark h2{color:#8fd3a8}
-@media(max-width:950px){.layout{grid-template-columns:1fr} nav,.about{position:static;max-height:none}}
-body{background:linear-gradient(135deg,#fff3c4,#ffd6e0 35%,#d4f1ff 70%,#d9ffd9) fixed}
-header{background:linear-gradient(120deg,#7b2ff7,#f107a3 35%,#ff6a00 70%,#ffd000)}
-nav{background:linear-gradient(180deg,#4a00e0,#c2185b)} nav a,nav button{background:#ffffff26}
-section{border-top:6px solid #ff6a00} section:nth-of-type(3n){border-color:#f107a3} section:nth-of-type(3n+1){border-color:#00b4d8}
-h2{color:#7b2ff7} table{width:100%;border-collapse:collapse;text-align:center} td,th{padding:6px;border-bottom:1px solid #ccc}
-body.dark{background:#140f24}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header><h1>🔥 Margalla Hills Fire Watch 🌲</h1><p>Is fire weather getting worse beside Islamabad? A WebGIS portfolio project</p></header>
+<header><h1>Margalla Hills Fire Watch</h1><p>Is fire weather getting worse beside Islamabad? A WebGIS portfolio project</p></header>
 <div class="layout">
 <nav>
  <b>Explore</b>
- <a href="#overview">📊 Overview</a><a href="#trends">🌡️ Climate trends</a><a href="#fire">🗺️ Fire map</a><a href="#months">📅 Fire months</a><a href="#compare">🔗 Weather vs fire</a><a href="#why">❓ Why fires happen</a><a href="#safety">🚒 Stay safe</a>
+ <a href="#about">About</a><a href="#overview">Overview</a><a href="#trends">Climate trends</a><a href="#fire">Fire map</a><a href="#months">Fire months</a><a href="#compare">Weather vs fire</a><a href="#why">Why fires happen</a><a href="#safety">Stay safe</a>
  <b>Tools</b>
- <button id="zoom">🎯 Reset map view</button><button id="dark">🌙 Dark mode</button><button id="save" disabled>⬇️ Download data</button>
+ <button id="zoom">Reset map view</button><button id="dark">Dark mode</button><button id="save" disabled>Download data</button>
 </nav>
 <main>
 <div class="cards" id="overview">
- <div style="background:#e4572e"><b id="k1">…</b>hot, dry, windy days a year (2006–2025 average)</div>
- <div style="background:#d7263d"><b id="k2">…</b>April–June temperature change</div>
- <div style="background:#1b8fbf"><b id="k3">…</b>yearly rainfall change</div>
- <div style="background:#b7791f"><b id="k4">–</b>satellite fire detections</div>
+ <div><b id="k1">…</b>hot, dry, windy days a year (2006–2025 average)</div>
+ <div><b id="k2">…</b>April–June temperature change</div>
+ <div><b id="k3">…</b>yearly rainfall change</div>
+ <div><b id="k4">–</b>satellite fire detections</div>
 </div>
 <section><h2>Findings</h2><p id="findings">Loading weather data since 1981…</p></section>
-<section id="trends"><h2>Hot, dry, windy days, April to June</h2><canvas id="c1"></canvas></section>
-<section><h2>April to June maximum temperature (°C)</h2><canvas id="c2"></canvas></section>
-<section><h2>Yearly rainfall (mm)</h2><canvas id="c3"></canvas></section>
+<section id="trends"><h2>Hot, dry, windy days, April to June</h2><div class="chart"><canvas id="c1"></canvas></div></section>
+<section><h2>April to June maximum temperature (°C)</h2><div class="chart"><canvas id="c2"></canvas></div></section>
+<section><h2>Yearly rainfall (mm)</h2><div class="chart"><canvas id="c3"></canvas></div></section>
 <section id="fire"><h2>Satellite fire detections</h2>
  <p>Add a NASA FIRMS CSV: <input type="file" id="file" accept=".csv"></p>
- <select id="year"><option value="">All years</option></select> <button id="keep" hidden>Save Margalla fires (fires.csv)</button>
- <div id="map"></div><p id="fires">No fire file loaded. The box shows the study area.</p><canvas id="c4"></canvas></section>
-<section id="months"><h2>Which months burn?</h2><p>Satellite detections by month, all years together.</p><canvas id="c5"></canvas></section>
-<section id="compare"><h2>Weather and fire, year by year</h2><p id="corr">Load the fire data to compare.</p><table id="tbl"></table></section>
+ <div class="tools"><select id="year"><option value="">All years</option></select><select id="month"><option value="">All months</option></select><button id="measure">Measure distance</button><button id="locate">My location</button><button id="geojson" disabled>Export GeoJSON</button></div> <button id="keep" hidden>Save Margalla fires (fires.csv)</button>
+ <div id="map"></div><p id="coords">Move over or tap the map for coordinates.</p><p id="fires">No fire file loaded. The box shows the study area.</p><div class="chart"><canvas id="c4"></canvas></div></section>
+<section id="months"><h2>Which months burn?</h2><p>Satellite detections by month, all years together.</p><div class="chart"><canvas id="c5"></canvas></div></section>
+<section id="compare"><h2>Weather and fire, year by year</h2><p id="corr">Load the fire data to compare.</p><div class="scroll"><table id="tbl"></table></div></section>
 <section><h2>Study area</h2><p>The Margalla Hills form Islamabad’s northern edge, at the foot of the Himalayan ranges. The study box spans about 33.68–33.83° N and 72.80–73.20° E, so it also takes in some land outside the forest.</p></section>
 <section><h2>How it was made</h2><p>1. Daily weather since 1981 is requested from Open-Meteo.<br>2. April to June values are summarised for each year.<br>3. NASA FIRMS points are filtered to the study box.<br>4. Leaflet maps the points and Chart.js draws the graphs.<br>5. GitHub Pages hosts the site.</p></section>
-<section id="why"><h2>Why fires happen here</h2><p>🌡️ <b>Heat</b> dries out grass, leaves and branches.</p><p>💧 <b>Low humidity</b> makes this fuel catch easily.</p><p>💨 <b>Wind</b> pushes flames across slopes.</p><p>🚶 <b>People</b> start many fires, through carelessness or on purpose.</p></section>
+<section id="why"><h2>Why fires happen here</h2><p><b>Heat</b> dries out grass, leaves and branches.</p><p><b>Low humidity</b> makes this fuel catch easily.</p><p><b>Wind</b> pushes flames across slopes.</p><p><b>People</b> start many fires, through carelessness or on purpose.</p></section>
 <section id="safety"><h2>Stay safe</h2><p>Do not light fires or throw away cigarettes on trails. Take litter home. If you see smoke, move away and call Rescue 1122.</p></section>
 <section><small>Weather: Open-Meteo historical reanalysis (modelled, one point). Fires: NASA FIRMS. Imagery: Esri. A hot, dry, windy day means at least 35 °C, humidity at most 25% and wind at least 10 km/h. This is a project definition, not an official index.</small></section>
 </main>
-<aside class="about">
+<aside class="about" id="about">
  <h2>About this portfolio</h2>
  <p>This WebGIS turns weather records and satellite observations into maps and charts, to show how fire conditions in the Margalla Hills have changed.</p>
  <p><b>Name:</b> Abdullah Arif<br><b>Reg No:</b> 24-arid-2195<br><b>Course:</b> WebGIS Development<br><b>Course code:</b> RSG-505<br><b>Instructor:</b> Jaffar Waqas<br><b>Institute:</b> Institute of Geo-Information and Earth Observation</p>
@@ -73,94 +51,9 @@ body.dark{background:#140f24}
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script>
-const box = [[33.68, 72.80], [33.83, 73.20]];
-const map = L.map('map').fitBounds(box);
-const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'Imagery © Esri and contributors'}).addTo(map);
-const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap contributors'});
-L.control.layers({'Satellite':sat,'Street':street}).addTo(map);
-L.rectangle(box, {color:'#24452b', fill:false}).addTo(map);
-const dots = L.layerGroup().addTo(map);
-const $ = id => document.getElementById(id);
-const chart = (id, labels, data, label, type='bar', color='#e4572e') =>
-  new Chart($(id), {type, data:{labels, datasets:[{label, data, backgroundColor:color, borderColor:color, borderRadius:4}]}});
-const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
-function slope(x, y){ const mx=mean(x), my=mean(y);
-  return x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0) / x.reduce((s,v)=>s+(v-mx)**2,0); }
-
-async function weather(){
-  const url='https://archive-api.open-meteo.com/v1/archive?latitude=33.74&longitude=73.05&start_date=1981-01-01&end_date=2025-12-31&daily=temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,precipitation_sum&timezone=Asia%2FKarachi';
-  const res=await fetch(url); if(!res.ok) throw new Error(res.status);
-  const d=(await res.json()).daily, Y={};
-  d.time.forEach((t,i)=>{
-    const y=t.slice(0,4), m=+t.slice(5,7), o=Y[y]||(Y[y]={hot:0,temp:[],rain:0});
-    o.rain+=d.precipitation_sum[i]||0;
-    if(m<4||m>6) return;
-    const T=d.temperature_2m_max[i], H=d.relative_humidity_2m_min[i], W=d.wind_speed_10m_max[i];
-    if(T!=null) o.temp.push(T);
-    if(T>=35 && H!=null && H<=25 && W>=10) o.hot++;
-  });
-  const years=Object.keys(Y), n=years.map(Number);
-  const hot=years.map(y=>Y[y].hot), temp=years.map(y=>+mean(Y[y].temp).toFixed(2)), rain=years.map(y=>Math.round(Y[y].rain));
-  chart('c1',years,hot,'Days'); chart('c2',years,temp,'°C','line','#d7263d'); chart('c3',years,rain,'mm','bar','#1b8fbf');
-  const late=a=>mean(a.slice(-20)), diff=a=>late(a)-mean(a.slice(0,20)), sign=v=>(v>0?'+':'')+v.toFixed(1);
-  W={years,hot}; compare();
-  $('k1').textContent=late(hot).toFixed(1); $('k2').textContent=sign(diff(temp))+' °C'; $('k3').textContent=sign(diff(rain))+' mm';
-  const word=v=>v>0?'risen':v<0?'fallen':'not changed';
-  $('verdict').textContent=`Comparing 2006–2025 with 1981–2000, hot, dry, windy days have ${word(diff(hot))}, April–June maximum temperature has ${word(diff(temp))} and yearly rainfall has ${word(diff(rain))}.`;
-  const line=(name,a,unit)=>`${name}: ${mean(a.slice(0,20)).toFixed(1)} ${unit} (1981–2000) and ${mean(a.slice(-20)).toFixed(1)} ${unit} (2006–2025); linear trend ${(slope(n,a)*10).toFixed(2)} ${unit} per decade.`;
-  $('findings').innerText=[line('Hot, dry, windy days',hot,'days'), line('April–June maximum temperature',temp,'°C'), line('Yearly rainfall',rain,'mm')].join('\n\n');
-  $('save').disabled=false;
-  $('save').onclick=()=>{
-    const csv='year,hot_dry_windy_days,amj_tmax_c,rain_mm\n'+years.map((y,i)=>[y,hot[i],temp[i],rain[i]].join()).join('\n');
-    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv])); a.download='margalla_yearly.csv'; a.click();
-  };
-}
-weather().catch(()=>$('findings').textContent='Weather data did not load. Wait a minute and refresh.');
-
-let fireChart;
-let all='', W=null, F=null, monthChart;
-function compare(){
-  if(!W||!F) return;
-  const first=Math.min(...Object.keys(F).map(Number)), x=[], y=[];
-  let rows='<tr><th>Year</th><th>Hot, dry, windy days</th><th>Fire detections</th></tr>';
-  W.years.forEach((yr,i)=>{ if(+yr<first) return; x.push(W.hot[i]); y.push(F[yr]||0); rows+=`<tr><td>${+yr}</td><td>${W.hot[i]}</td><td>${F[yr]||0}</td></tr>`; });
-  $('tbl').innerHTML=rows;
-  const mx=mean(x), my=mean(y), sum=f=>x.reduce((a,v,i)=>a+f(v-mx,y[i]-my),0);
-  const r=sum((a,b)=>a*b)/Math.sqrt(sum(a=>a*a)*sum((a,b)=>b*b));
-  $('corr').textContent=`Correlation (r) for ${first}–2025: ${r.toFixed(2)}. Values near 0 mean little linear link and values near 1 a strong one. This does not prove cause.`;
-}
-function show(text){
-  const rows=text.trim().split(/\r?\n/).map(r=>r.split(','));
-  const head=rows.shift(), la=head.indexOf('latitude'), lo=head.indexOf('longitude'), dt=head.indexOf('acq_date');
-  if(la<0||lo<0||dt<0){ $('fires').textContent='This file is not a FIRMS CSV.'; return; }
-  dots.clearLayers(); all=text; const count={}, kept=[head.join()]; let total=0; const pick=$('year').value;
-  rows.forEach(r=>{
-    const p=[+r[la],+r[lo]];
-    if(!L.latLngBounds(box).contains(p)) return;
-    const y=r[dt].slice(0,4); count[y]=(count[y]||0)+1; total++; kept.push(r.join());
-    if(!pick||pick===y) L.circleMarker(p,{radius:4,color:'#ffdd00'}).bindPopup(r[dt]).addTo(dots);
-  });
-  $('fires').textContent=`${total} detections inside the study box. One fire can produce several detections.`;
-  if(fireChart) fireChart.destroy();
-  const ys=Object.keys(count).sort();
-  $('k4').textContent=total;
-  F=count; compare();
-  const M=Array(12).fill(0); kept.slice(1).forEach(k=>M[+k.split(',')[dt].slice(5,7)-1]++);
-  if(monthChart) monthChart.destroy();
-  monthChart=chart('c5','Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),M,'Detections','bar',['#4cc9f0','#4895ef','#4361ee','#f9c74f','#f8961e','#f3722c','#f94144','#90be6d','#43aa8b','#b5179e','#7209b7','#3a0ca3']);
-  $('year').innerHTML='<option value="">All years</option>'+ys.map(y=>`<option${y===pick?' selected':''}>${+y}</option>`).join('');
-  fireChart=chart('c4',ys,ys.map(y=>count[y]),'Detections per year');
-  $('keep').hidden=false;
-  $('keep').onclick=()=>{
-    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([kept.join('\n')])); a.download='fires.csv'; a.click();
-  };
-}
-$('file').onchange=async e=>{ const f=e.target.files[0]; if(f) show(await f.text()); };
-$('year').onchange=()=>{ if(all) show(all); };
-$('dark').onclick=()=>document.body.classList.toggle('dark');
-$('zoom').onclick=()=>map.fitBounds(box);
-fetch('fires.csv').then(r=>r.ok?r.text():null).then(t=>{ if(t) show(t); }).catch(()=>{});
-</script>
+<script src="js/config.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
