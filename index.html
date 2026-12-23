@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Margalla Hills Fire Weather WebGIS</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+ body{margin:0;font-family:Arial,sans-serif;background:#f4f6f3;color:#1d2b1f}
+ header{background:#24452b;color:#fff;padding:18px;text-align:center}
+ h1{margin:0;font-size:22px}
+ main{max-width:960px;margin:auto;padding:14px}
+ section{background:#fff;border-radius:8px;padding:14px;margin-bottom:14px}
+ #map{height:380px}
+ button{padding:8px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>Is fire weather getting worse in the Margalla Hills?</h1></header>
+<main>
+<section><h2>Findings</h2><p id="findings">Loading weather data since 1981…</p><button id="save" disabled>Download yearly data (CSV)</button></section>
+<section><h2>Hot, dry, windy days, April to June</h2><canvas id="c1"></canvas></section>
+<section><h2>Mean April to June maximum temperature (°C)</h2><canvas id="c2"></canvas></section>
+<section><h2>Yearly rainfall (mm)</h2><canvas id="c3"></canvas></section>
+<section><h2>Satellite fire detections</h2>
+ <p>Upload a NASA FIRMS CSV file: <input type="file" id="file" accept=".csv"></p>
+ <button id="keep" hidden>Save Margalla fires (fires.csv)</button><div id="map"></div><p id="fires">No fire file loaded. The box shows the study area.</p>
+ <canvas id="c4"></canvas></section>
+<section><small>Weather: Open-Meteo historical reanalysis (modelled, for one point). Fires: NASA FIRMS. A hot, dry, windy day here means maximum temperature at least 35 °C, minimum humidity at most 25% and maximum wind at least 10 km/h. This is a simple project definition, not an official fire danger index. Built by Abdullah Arif.</small></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+const box = [[33.68, 72.80], [33.83, 73.20]];
+const map = L.map('map').fitBounds(box);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'Imagery © Esri and contributors'}).addTo(map);
+const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap contributors'});
+L.control.layers({'Satellite':sat,'Street':street}).addTo(map);
+L.rectangle(box, {color:'#24452b', fill:false}).addTo(map);
+const dots = L.layerGroup().addTo(map);
+const $ = id => document.getElementById(id);
+const chart = (id, labels, data, label, type='bar') =>
+  new Chart($(id), {type, data:{labels, datasets:[{label, data, backgroundColor:'#c2571a', borderColor:'#c2571a'}]}});
+const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
+function slope(x, y){ const mx=mean(x), my=mean(y);
+  return x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0) / x.reduce((s,v)=>s+(v-mx)**2,0); }
+
+async function weather(){
+  const url='https://archive-api.open-meteo.com/v1/archive?latitude=33.74&longitude=73.05&start_date=1981-01-01&end_date=2025-12-31&daily=temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,precipitation_sum&timezone=Asia%2FKarachi';
+  const res=await fetch(url); if(!res.ok) throw new Error(res.status);
+  const d=(await res.json()).daily, Y={};
+  d.time.forEach((t,i)=>{
+    const y=t.slice(0,4), m=+t.slice(5,7), o=Y[y]||(Y[y]={hot:0,temp:[],rain:0});
+    o.rain+=d.precipitation_sum[i]||0;
+    if(m<4||m>6) return;
+    const T=d.temperature_2m_max[i], H=d.relative_humidity_2m_min[i], W=d.wind_speed_10m_max[i];
+    if(T!=null) o.temp.push(T);
+    if(T>=35 && H!=null && H<=25 && W>=10) o.hot++;
+  });
+  const years=Object.keys(Y), n=years.map(Number);
+  const hot=years.map(y=>Y[y].hot), temp=years.map(y=>+mean(Y[y].temp).toFixed(2)), rain=years.map(y=>Math.round(Y[y].rain));
+  chart('c1',years,hot,'Days'); chart('c2',years,temp,'°C','line'); chart('c3',years,rain,'mm');
+  const line=(name,a,unit)=>`${name}: ${mean(a.slice(0,20)).toFixed(1)} ${unit} (1981–2000) and ${mean(a.slice(-20)).toFixed(1)} ${unit} (2006–2025); linear trend ${(slope(n,a)*10).toFixed(2)} ${unit} per decade.`;
+  $('findings').innerText=[line('Hot, dry, windy days',hot,'days'), line('April–June maximum temperature',temp,'°C'), line('Yearly rainfall',rain,'mm')].join('\n\n');
+  $('save').disabled=false;
+  $('save').onclick=()=>{
+    const csv='year,hot_dry_windy_days,amj_tmax_c,rain_mm\n'+years.map((y,i)=>[y,hot[i],temp[i],rain[i]].join()).join('\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv])); a.download='margalla_yearly.csv'; a.click();
+  };
+}
+weather().catch(()=>$('findings').textContent='Weather data did not load. Wait a minute and refresh.');
+
+let fireChart;
+function show(text){
+  const rows=text.trim().split(/\r?\n/).map(r=>r.split(','));
+  const head=rows.shift(), la=head.indexOf('latitude'), lo=head.indexOf('longitude'), dt=head.indexOf('acq_date');
+  if(la<0||lo<0||dt<0){ $('fires').textContent='This file is not a FIRMS CSV.'; return; }
+  dots.clearLayers(); const count={}, kept=[head.join()]; let total=0;
+  rows.forEach(r=>{
+    const p=[+r[la],+r[lo]];
+    if(!L.latLngBounds(box).contains(p)) return;
+    const y=r[dt].slice(0,4); count[y]=(count[y]||0)+1; total++; kept.push(r.join());
+    L.circleMarker(p,{radius:4,color:'#ffdd00'}).bindPopup(r[dt]).addTo(dots);
+  });
+  $('fires').textContent=`${total} detections inside the study box. One fire can produce several detections.`;
+  if(fireChart) fireChart.destroy();
+  const ys=Object.keys(count).sort();
+  fireChart=chart('c4',ys,ys.map(y=>count[y]),'Detections per year');
+  $('keep').hidden=false;
+  $('keep').onclick=()=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([kept.join('\n')])); a.download='fires.csv'; a.click();
+  };
+}
+$('file').onchange=async e=>{ const f=e.target.files[0]; if(f) show(await f.text()); };
+fetch('fires.csv').then(r=>r.ok?r.text():null).then(t=>{ if(t) show(t); }).catch(()=>{});
+</script>
+</body>
+</html>
